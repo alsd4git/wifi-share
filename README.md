@@ -35,23 +35,23 @@ Linux installations using only iwd, wpa_supplicant, or systemd-networkd are not 
 
 [`uv`](https://docs.astral.sh/uv/) is the recommended installer on all three platforms.
 
-### macOS and Linux
+This fork has not published its first release. To try the verified development snapshot on
+macOS, Linux, or Windows without cloning, use:
 
-```bash
-git clone https://github.com/alsd4git/wifi-share.git
-cd wifi-share
-uv tool install .
-wifi-share
+```sh
+uv tool install "git+https://github.com/alsd4git/wifi-share.git@d8843598c56500edd8b44bc609a9ea421bd23e96"
+wifi-share --help
 ```
 
-### Windows PowerShell
+For a one-off run:
 
-```powershell
-git clone https://github.com/alsd4git/wifi-share.git
-Set-Location wifi-share
-uv tool install .
-wifi-share
+```sh
+uvx --from "git+https://github.com/alsd4git/wifi-share.git@d8843598c56500edd8b44bc609a9ea421bd23e96" wifi-share --help
 ```
+
+This pins the source commit, not all resolved dependencies.
+
+### Source development
 
 The optional Makefile is a convenience wrapper around the same `uv tool` commands:
 
@@ -65,6 +65,8 @@ It does not require `sudo` and is not needed on Windows.
 For development, create the repository-local environment and run the entrypoint with:
 
 ```bash
+git clone https://github.com/alsd4git/wifi-share.git
+cd wifi-share
 uv sync --locked
 uv run wifi-share
 ```
