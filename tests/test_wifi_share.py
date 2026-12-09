@@ -1,3 +1,5 @@
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import os
 import subprocess
 import tempfile
@@ -500,6 +502,100 @@ yes:Home\\:5G
                 {"name": "Home (home-5g-profile)", "value": 1},
             ],
         )
+
+
+class MacCliTests(unittest.TestCase):
+    def test_redacted_active_ssid_offers_saved_profiles_in_a_terminal(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(wifi_share, "verbose", False),
+            patch.object(wifi_share.platform, "system", return_value="Darwin"),
+            patch.object(wifi_share.sys.stdin, "isatty", return_value=True),
+            patch.object(
+                wifi_share,
+                "get_current_wifi_name",
+                side_effect=wifi_share.ProcessError("SSID redacted"),
+            ),
+            patch.object(
+                wifi_share, "get_saved_networks", return_value=(["Synthetic network"], [])
+            ),
+            patch.object(wifi_share.questionary, "prompt", return_value={"network": 0}) as prompt,
+            patch.object(wifi_share, "get_password", return_value="test-only-secret") as password,
+            redirect_stderr(StringIO()) as stderr,
+            redirect_stdout(StringIO()) as stdout,
+        ):
+            target = Path(directory) / "wifi.png"
+            with patch.object(wifi_share.sys, "argv", ["wifi-share", "--image", str(target)]):
+                wifi_share.main()
+            self.assertTrue(target.is_file())
+
+        self.assertEqual(prompt.call_args.args[0][0]["message"], "Choose a saved Wi-Fi network:")
+        password.assert_called_once_with("Darwin", "Synthetic network", "")
+        self.assertIn("macOS did not provide the name", stderr.getvalue())
+        self.assertIn("from Keychain to make the QR code", stderr.getvalue())
+        self.assertIn("choose Allow once", stderr.getvalue())
+        self.assertNotIn("test-only-secret", stdout.getvalue() + stderr.getvalue())
+
+    def test_explicit_password_skips_keychain_message_and_lookup(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(wifi_share, "verbose", False),
+            patch.object(wifi_share.platform, "system", return_value="Darwin"),
+            patch.object(wifi_share.sys.stdin, "isatty", return_value=True),
+            patch.object(wifi_share, "get_password") as password,
+            redirect_stderr(StringIO()) as stderr,
+            redirect_stdout(StringIO()),
+        ):
+            target = Path(directory) / "wifi.svg"
+            args = ["wifi-share", "--ssid", "Synthetic open network", "--password", "", "--image"]
+            with patch.object(wifi_share.sys, "argv", [*args, str(target)]):
+                wifi_share.main()
+            self.assertTrue(target.is_file())
+
+        password.assert_not_called()
+        self.assertNotIn("Keychain", stderr.getvalue())
+
+    def test_redacted_active_ssid_does_not_prompt_without_a_terminal(self):
+        with (
+            patch.object(wifi_share, "verbose", False),
+            patch.object(wifi_share.platform, "system", return_value="Darwin"),
+            patch.object(wifi_share.sys, "argv", ["wifi-share"]),
+            patch.object(wifi_share.sys.stdin, "isatty", return_value=False),
+            patch.object(
+                wifi_share, "get_current_wifi_name", side_effect=wifi_share.ProcessError()
+            ),
+            patch.object(wifi_share, "choose_saved_wifi") as choose,
+            patch.object(wifi_share, "get_password") as password,
+            redirect_stderr(StringIO()) as stderr,
+        ):
+            with self.assertRaises(SystemExit) as failure:
+                wifi_share.main()
+
+        self.assertEqual(failure.exception.code, 1)
+        self.assertIn("--ssid", stderr.getvalue())
+        choose.assert_not_called()
+        password.assert_not_called()
+
+    def test_explicit_profile_reports_keychain_failure_without_disclosing_details(self):
+        with (
+            patch.object(wifi_share, "verbose", False),
+            patch.object(wifi_share.platform, "system", return_value="Darwin"),
+            patch.object(wifi_share.sys, "argv", ["wifi-share", "--ssid", "Synthetic network"]),
+            patch.object(
+                wifi_share,
+                "get_password",
+                side_effect=wifi_share.ProcessError("private diagnostic"),
+            ) as password,
+            redirect_stdout(StringIO()) as stdout,
+            redirect_stderr(StringIO()) as stderr,
+        ):
+            with self.assertRaises(SystemExit) as failure:
+                wifi_share.main()
+
+        self.assertEqual(failure.exception.code, 1)
+        password.assert_called_once_with("Darwin", "Synthetic network", "")
+        self.assertIn("Keychain", stderr.getvalue())
+        self.assertNotIn("private diagnostic", stdout.getvalue() + stderr.getvalue())
 
 
 class BackendDispatchTests(unittest.TestCase):
