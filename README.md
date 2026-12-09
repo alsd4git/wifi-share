@@ -110,9 +110,21 @@ passwords passed as arguments can appear in shell history or process listings.
 
 ### macOS
 
-macOS may hide the current SSID unless Location Services access is available. Wi-Fi Share tries the built-in network tools first, uses CoreWLAN through Swift only as a final fallback, and then offers the saved-network picker.
+If macOS hides the active Wi-Fi name, the CLI explains the fallback and offers
+the saved-network picker in an interactive terminal. Check Location Services
+for the terminal app if you want to retry automatic detection. You can also
+select the profile directly, without relying on automatic detection:
 
-Saved credentials are read from Keychain with `security`. macOS may show an authorization prompt the first time a password is requested.
+```sh
+wifi-share --list --image wifi.png
+wifi-share --ssid "Your network name" --image wifi.png
+```
+
+Before looking up the password, the CLI explains why it uses Keychain. It reads
+only the selected profile's password to make the QR code. If macOS asks for
+permission, choose **Allow** once for that network. You do not need
+**Always Allow** or `sudo`. For a network you know is open, pass `--password ''` explicitly
+if there is no Keychain entry. This does not verify native open-network detection.
 
 ### Windows
 

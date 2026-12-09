@@ -420,7 +420,7 @@ def choose_saved_wifi(system):
         {
             "type": "list",
             "name": "network",
-            "message": "SSID:",
+            "message": "Choose a saved Wi-Fi network:" if system == "Darwin" else "SSID:",
             "choices": choices,
         }
     ]
@@ -514,11 +514,15 @@ def main():
     system = platform.system()
 
     if args.list:
+        if not sys.stdin.isatty():
+            parser.error("--list needs an interactive terminal; use --ssid to select a profile.")
         try:
             wifi_name, connection_name = choose_saved_wifi(system)
         except ProcessError as e:
             log(bad(e))
             print(bad("Error getting Wi-Fi connections"))
+            sys.exit(1)
+        except KeyboardInterrupt:
             sys.exit(1)
         log(run("Retrieving the password for " + green(wifi_name) + " Wi-Fi"))
     elif args.ssid is None:
@@ -527,11 +531,17 @@ def main():
             current_wifi_known = True
         except ProcessError as e:
             if system == "Darwin":
-                log(
-                    info(
-                        "Could not determine the current Wi-Fi name; showing saved networks instead."
-                    )
+                print(
+                    "macOS did not provide the name of the active Wi-Fi network.",
+                    file=sys.stderr,
                 )
+                if not sys.stdin.isatty():
+                    print(
+                        "Run in a terminal to choose a saved profile, or pass --ssid.",
+                        file=sys.stderr,
+                    )
+                    sys.exit(1)
+                print("Choose the network you want to share.", file=sys.stderr)
                 try:
                     wifi_name, connection_name = choose_saved_wifi(system)
                 except ProcessError as inner_error:
@@ -555,11 +565,24 @@ def main():
     if args.password is not None:
         wifi_password = args.password
     else:
+        if system == "Darwin" and sys.stdin.isatty():
+            print(
+                "Wi-Fi Share reads this network's saved password from Keychain "
+                "to make the QR code. If macOS asks, choose Allow once.",
+                file=sys.stderr,
+            )
+            print("The QR code contains the password. Keep it private.", file=sys.stderr)
         try:
             wifi_password = get_password(system, wifi_name, connection_name)
         except (ProcessError, IOError) as e:
             log(bad(e))
             print(bad("Error getting Wi-Fi password"))
+            if system == "Darwin":
+                print(
+                    "Check that the password is saved in Keychain and allow access if prompted. "
+                    "For a network you know is open, pass --password ''.",
+                    file=sys.stderr,
+                )
             if e.__class__ == IOError:
                 if e.errno == 13:
                     print(que("Are you root?"))
