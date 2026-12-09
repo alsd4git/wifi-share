@@ -35,21 +35,18 @@ Linux installations using only iwd, wpa_supplicant, or systemd-networkd are not 
 
 [`uv`](https://docs.astral.sh/uv/) is the recommended installer on all three platforms.
 
-This fork has not published its first release. To try the verified development snapshot on
-macOS, Linux, or Windows without cloning, use:
+Install [Wi-Fi Share from PyPI](https://pypi.org/project/wifi-share/) without cloning:
 
 ```sh
-uv tool install "git+https://github.com/alsd4git/wifi-share.git@d8843598c56500edd8b44bc609a9ea421bd23e96"
+uv tool install wifi-share
 wifi-share --help
 ```
 
 For a one-off run:
 
 ```sh
-uvx --from "git+https://github.com/alsd4git/wifi-share.git@d8843598c56500edd8b44bc609a9ea421bd23e96" wifi-share --help
+uvx wifi-share --help
 ```
-
-This pins the source commit, not all resolved dependencies.
 
 ### Source development
 
@@ -135,6 +132,12 @@ Profiles and credentials are read using `netsh`. English and Italian output, inc
 Wi-Fi Share reads the active NetworkManager connection directly and uses its profile to retrieve the SSID and saved PSK. If multiple saved profiles share an SSID, `--list` displays the associated profile name so the intended one can be selected.
 
 ## Testing
+
+Release 0.1.0 was checked in these environments:
+
+- **Linux:** read a synthetic saved profile through NetworkManager and decoded the generated QR code in an Alpine container on a Debian 13 (Trixie) host. The same check passed in a Debian 12 (Bookworm) container. Neither check used a live Wi-Fi connection.
+- **Windows 11 Pro:** detected the active Wi-Fi network and decoded the generated QR code.
+- **macOS 27 (arm64):** selected a saved profile, read it through Keychain, and generated a QR code for a real network. The automated tests and CLI smoke check also passed on [macOS 26 in GitHub Actions](https://github.com/alsd4git/wifi-share/actions/runs/48377220415/job/148717303495).
 
 ```bash
 uv run python -m unittest discover -s tests -v
