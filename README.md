@@ -139,7 +139,7 @@ Python 3.10 is no longer supported. The hosted runners validate command parsing,
 CLI behavior, and packaging with mocked system output; they cannot access real
 Wi-Fi hardware or saved credentials.
 
-Before a release, manually smoke-test each platform with an active network, `--list`, an open network, a saved password, SVG output, and PNG output.
+Before a release, follow the [manual smoke checklist and release procedure](https://github.com/alsd4git/wifi-share/blob/master/RELEASING.md).
 
 Changes that remain useful to the original project can be proposed upstream as focused pull requests after they have passed this repository's cross-platform tests.
 
