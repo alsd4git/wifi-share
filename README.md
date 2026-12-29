@@ -7,6 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/alsd4git/wifi-share/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/alsd4git/wifi-share/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/alsd4git/wifi-share/actions/workflows/macos.yml"><img alt="macOS" src="https://github.com/alsd4git/wifi-share/actions/workflows/macos.yml/badge.svg"></a>
   <img alt="Python 3.11 or newer" src="https://img.shields.io/badge/python-3.11%2B-blue.svg">
   <img alt="Linux, Windows and macOS" src="https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20macos-lightgrey.svg">
   <a href="https://github.com/alsd4git/wifi-share/blob/master/LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-brightgreen.svg"></a>
